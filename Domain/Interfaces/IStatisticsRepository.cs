@@ -6,5 +6,5 @@ public interface IStatisticsRepository
     Task<int> GetTotalGroupsCountAsync();
     Task<int> GetTotalCoursesCountAsync();
     Task<int> GetTotalMentorsCountAsync();
-    Task<List<DateTime>> GetAllStartDatesAsync();
+    Task<List<DateOnly>> GetAllStartDatesAsync();
 }

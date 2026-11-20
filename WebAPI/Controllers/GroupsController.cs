@@ -1,6 +1,6 @@
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
-using Domain.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,27 +12,27 @@ public class GroupsController(IGroupService groupService) : ControllerBase
     private IGroupService service = groupService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<Groups>>> GetGroups()
+    public async Task<ApiResponse<List<GetGroupDto>>> GetGroups()
     {
         return await service.GetAllGroupsAsync();
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ApiResponse<Groups>> GetGroup(int id)
+    public async Task<ApiResponse<GetGroupDto>> GetGroup(int id)
     {
         return await service.GetGroupAsync(id);
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddGroup(Groups group)
+    public async Task<ApiResponse<bool>> AddGroup(CreateGroupDto dto)
     {
-        return await service.AddGroupAsync(group);
+        return await service.AddGroupAsync(dto);
     }
 
     [HttpPut]
-    public async Task<ApiResponse<bool>> UpdateGroup(Groups group)
+    public async Task<ApiResponse<bool>> UpdateGroup(UpdateGroupDto dto)
     {
-        return await service.UpdateGroupAsync(group);
+        return await service.UpdateGroupAsync(dto);
     }
 
     [HttpDelete]
@@ -42,13 +42,13 @@ public class GroupsController(IGroupService groupService) : ControllerBase
     }
 
     [HttpGet("students-per-group")]
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsPerGroup()
+    public async Task<ApiResponse<List<GetGroupStudentsCountDto>>> GetStudentsPerGroup()
     {
         return await service.GetStudentsPerGroupAsync();
     }
 
     [HttpGet("empty")]
-    public async Task<ApiResponse<List<Groups>>> GetEmptyGroups()
+    public async Task<ApiResponse<List<GetGroupDto>>> GetEmptyGroups()
     {
         return await service.GetEmptyGroupsAsync();
     }

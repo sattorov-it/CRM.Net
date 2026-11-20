@@ -1,4 +1,5 @@
 using System.Net;
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Interfaces;
@@ -6,59 +7,98 @@ using Domain.Models;
 
 namespace Application.Services;
 
-public class MentorsService(IMentorRepository mentorRepository) : IMentorService
+public class MentorService(IMentorRepository mentorRepository) : IMentorService
 {
-    private IMentorRepository _repository = mentorRepository;
+    private IMentorRepository repository = mentorRepository;
 
-    public async Task<ApiResponse<bool>> AddMentorAsync(Mentors mentor)
+    public async Task<ApiResponse<bool>> AddMentorAsync(CreateMentorDto dto)
     {
-        var res = await _repository.AddMentorAsync(mentor);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var mentor = new Mentors()
+        {
+            FullName = dto.FullName,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            Specialization = dto.Specialization
+        };
+        var res = await repository.AddMentorAsync(mentor);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not added.", res);
     }
 
-    public async Task<ApiResponse<bool>> UpdateMentorAsync(Mentors mentor)
+    public async Task<ApiResponse<bool>> UpdateMentorAsync(UpdateMentorDto dto)
     {
-        var res = await _repository.UpdateMentorAsync(mentor);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var mentor = new Mentors()
+        {
+            Id = dto.Id,
+            FullName = dto.FullName,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            Specialization = dto.Specialization
+        };
+        var res = await repository.UpdateMentorAsync(mentor);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
     public async Task<ApiResponse<bool>> DeleteMentorAsync(int mentorId)
     {
-        var res = await _repository.DeleteMentorAsync(mentorId);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var res = await repository.DeleteMentorAsync(mentorId);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<Mentors>> GetMentorAsync(int mentorId)
+    public async Task<ApiResponse<GetMentorDto>> GetMentorAsync(int mentorId)
     {
-        var res = await _repository.GetMentorAsync(mentorId);
-        return res == null
-        ? new ApiResponse<Mentors>(HttpStatusCode.NotFound, "Mentor not found!", null)
-        : new ApiResponse<Mentors>(HttpStatusCode.OK, "Mentor with given id.", res);
+        var res = await repository.GetMentorAsync(mentorId);
+        return res != null
+        ? new ApiResponse<GetMentorDto>(HttpStatusCode.OK, "Mentor with given id.", new GetMentorDto()
+        {
+            Id = res.Id,
+            FullName = res.FullName,
+            Email = res.Email,
+            Phone = res.Phone,
+            Specialization = res.Specialization
+        })
+        : new ApiResponse<GetMentorDto>(HttpStatusCode.NotFound, "No mentor with given id.");
     }
 
-    public async Task<ApiResponse<List<Mentors>>> GetAllMentorsAsync()
+    public async Task<ApiResponse<List<GetMentorDto>>> GetAllMentorsAsync()
     {
-        var res = await _repository.GetMentorsAsync();
-        return new ApiResponse<List<Mentors>>(HttpStatusCode.OK, "List of mentors.", res);
+        var mentors = await repository.GetMentorsAsync();
+        var res = mentors.Select(v => new GetMentorDto()
+        {
+            Id = v.Id,
+            FullName = v.FullName,
+            Email = v.Email,
+            Phone = v.Phone,
+            Specialization = v.Specialization
+        }).ToList();
+        return new ApiResponse<List<GetMentorDto>>(HttpStatusCode.OK, "List of mentors.", res);
     }
 
-    public async Task<ApiResponse<dynamic>> GetMentorWithMostStudentsAsync()
+    public async Task<ApiResponse<GetMentorStudentsCountDto>> GetMentorWithMostStudentsAsync()
     {
-        var res = await _repository.GetMentorWithMostStudentsAsync();
-        return res == null
-        ? new ApiResponse<dynamic>(HttpStatusCode.NotFound, "No mentors!", null)
-        : new ApiResponse<dynamic>(HttpStatusCode.OK, "Mentor with most students.", res);
+        var res = await repository.GetMentorWithMostStudentsAsync();
+        return res != null
+        ? new ApiResponse<GetMentorStudentsCountDto>(HttpStatusCode.OK, "Mentor with most students.", new GetMentorStudentsCountDto()
+        {
+            FullName = res.FullName,
+            StudentsCount = res.Groups.SelectMany(g => g.StudentGroups).Count()
+        })
+        : new ApiResponse<GetMentorStudentsCountDto>(HttpStatusCode.NotFound, "No mentors with students.");
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetMentorsWithMultipleCoursesAsync()
+    public async Task<ApiResponse<List<GetMentorCoursesCountDto>>> GetMentorsWithMultipleCoursesAsync()
     {
-        var res = await _repository.GetMentorsWithMultipleCoursesAsync();
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Mentors with multiple courses.", res);
+        var mentors = await repository.GetMentorsWithMultipleCoursesAsync();
+        var res = mentors.Select(v => new GetMentorCoursesCountDto()
+        {
+            FullName = v.FullName,
+            CoursesCount = v.Groups.Select(g => g.CourseId).Distinct().Count()
+        }).ToList();
+        return new ApiResponse<List<GetMentorCoursesCountDto>>(HttpStatusCode.OK, "Mentors with multiple courses.", res);
     }
 }

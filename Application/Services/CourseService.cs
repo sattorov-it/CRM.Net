@@ -1,4 +1,5 @@
 using System.Net;
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Interfaces;
@@ -8,69 +9,114 @@ namespace Application.Services;
 
 public class CourseService(ICourseRepository courseRepository) : ICourseService
 {
-    private ICourseRepository _repository = courseRepository;
+    private ICourseRepository repository = courseRepository;
 
-    public async Task<ApiResponse<bool>> AddCourseAsync(Course course)
+    public async Task<ApiResponse<bool>> AddCourseAsync(CreateCourseDto dto)
     {
-        var res = await _repository.AddCourseAsync(course);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var course = new Course()
+        {
+            Title = dto.Title,
+            Description = dto.Description,
+            DurationWeeks = dto.DurationWeeks
+        };
+        var res = await repository.AddCourseAsync(course);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not added.", res);
     }
 
-    public async Task<ApiResponse<bool>> UpdateCourseAsync(Course course)
+    public async Task<ApiResponse<bool>> UpdateCourseAsync(UpdateCourseDto dto)
     {
-        var res = await _repository.UpdateCourseAsync(course);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var course = new Course()
+        {
+            Id = dto.Id,
+            Title = dto.Title,
+            Description = dto.Description,
+            DurationWeeks = dto.DurationWeeks
+        };
+        var res = await repository.UpdateCourseAsync(course);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
     public async Task<ApiResponse<bool>> DeleteCourseAsync(int courseId)
     {
-        var res = await _repository.DeleteCourseAsync(courseId);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Cannot delete: course not found or has groups!", res);
+        var res = await repository.DeleteCourseAsync(courseId);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<Course>> GetCourseAsync(int courseId)
+    public async Task<ApiResponse<GetCourseDto>> GetCourseAsync(int courseId)
     {
-        var res = await _repository.GetCourseAsync(courseId);
-        return res == null
-        ? new ApiResponse<Course>(HttpStatusCode.NotFound, "Course not found!", null)
-        : new ApiResponse<Course>(HttpStatusCode.OK, "Course with given id.", res);
+        var res = await repository.GetCourseAsync(courseId);
+        return res != null
+        ? new ApiResponse<GetCourseDto>(HttpStatusCode.OK, "Course with given id.", new GetCourseDto()
+        {
+            Id = res.Id,
+            Title = res.Title,
+            Description = res.Description,
+            DurationWeeks = res.DurationWeeks
+        })
+        : new ApiResponse<GetCourseDto>(HttpStatusCode.NotFound, "No course with given id.");
     }
 
-    public async Task<ApiResponse<List<Course>>> GetAllCoursesAsync()
+    public async Task<ApiResponse<List<GetCourseDto>>> GetAllCoursesAsync()
     {
-        var res = await _repository.GetCoursesAsync();
-        return new ApiResponse<List<Course>>(HttpStatusCode.OK, "List of courses.", res);
+        var courses = await repository.GetCoursesAsync();
+        var res = courses.Select(v => new GetCourseDto()
+        {
+            Id = v.Id,
+            Title = v.Title,
+            Description = v.Description,
+            DurationWeeks = v.DurationWeeks
+        }).ToList();
+        return new ApiResponse<List<GetCourseDto>>(HttpStatusCode.OK, "List of courses.", res);
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsPerCourseAsync()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetStudentsPerCourseAsync()
     {
-        var res = await _repository.GetStudentsPerCourseAsync();
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Students per course.", res);
+        var courses = await repository.GetStudentsPerCourseAsync();
+        var res = courses.Select(v => new GetCourseStudentsCountDto()
+        {
+            Title = v.Title,
+            StudentsCount = v.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count()
+        }).ToList();
+        return new ApiResponse<List<GetCourseStudentsCountDto>>(HttpStatusCode.OK, "Students per course.", res);
     }
 
-    public async Task<ApiResponse<dynamic>> GetMostPopularCourseAsync()
+    public async Task<ApiResponse<GetCourseStudentsCountDto>> GetMostPopularCourseAsync()
     {
-        var res = await _repository.GetMostPopularCourseAsync();
-        return res == null
-        ? new ApiResponse<dynamic>(HttpStatusCode.NotFound, "No courses!", null)
-        : new ApiResponse<dynamic>(HttpStatusCode.OK, "Most popular course.", res);
+        var res = await repository.GetMostPopularCourseAsync();
+        return res != null
+        ? new ApiResponse<GetCourseStudentsCountDto>(HttpStatusCode.OK, "Most popular course.", new GetCourseStudentsCountDto()
+        {
+            Title = res.Title,
+            StudentsCount = res.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count()
+        })
+        : new ApiResponse<GetCourseStudentsCountDto>(HttpStatusCode.NotFound, "No courses.");
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetLeastPopularCoursesAsync()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetLeastPopularCoursesAsync()
     {
-        var res = await _repository.GetLeastPopularCoursesAsync();
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Least popular courses.", res);
+        var courses = await repository.GetLeastPopularCoursesAsync();
+        var res = courses.Select(v => new GetCourseStudentsCountDto()
+        {
+            Title = v.Title,
+            StudentsCount = v.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count()
+        }).ToList();
+        return new ApiResponse<List<GetCourseStudentsCountDto>>(HttpStatusCode.OK, "Least popular courses.", res);
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetTopThreeCoursesAsync()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetTopThreeCoursesAsync()
     {
-        var res = await _repository.GetTopThreeCoursesAsync();
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Top three courses.", res);
+        var courses = await repository.GetTopThreeCoursesAsync();
+        var res = courses.Select(v => new GetCourseStudentsCountDto()
+        {
+            Title = v.Title,
+            StudentsCount = v.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count()
+        }).ToList();
+        return new ApiResponse<List<GetCourseStudentsCountDto>>(HttpStatusCode.OK, "Top three courses.", res);
     }
 }

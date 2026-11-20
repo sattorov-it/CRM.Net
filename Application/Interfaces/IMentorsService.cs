@@ -1,16 +1,15 @@
+using Application.DTOs;
 using Application.Responses;
-using Domain.Models;
-
 namespace Application.Interfaces;
 
 public interface IMentorService
 {
-    Task<ApiResponse<bool>> AddMentorAsync(Mentors mentor);
-    Task<ApiResponse<bool>> UpdateMentorAsync(Mentors mentor);
+    Task<ApiResponse<bool>> AddMentorAsync(CreateMentorDto dto);
+    Task<ApiResponse<bool>> UpdateMentorAsync(UpdateMentorDto dto);
     Task<ApiResponse<bool>> DeleteMentorAsync(int mentorId);
-    Task<ApiResponse<Mentors>> GetMentorAsync(int mentorId);
-    Task<ApiResponse<List<Mentors>>> GetAllMentorsAsync();
+    Task<ApiResponse<GetMentorDto>> GetMentorAsync(int mentorId);
+    Task<ApiResponse<List<GetMentorDto>>> GetAllMentorsAsync();
 
-    Task<ApiResponse<dynamic>> GetMentorWithMostStudentsAsync();
-    Task<ApiResponse<List<dynamic>>> GetMentorsWithMultipleCoursesAsync();
+    Task<ApiResponse<GetMentorStudentsCountDto>> GetMentorWithMostStudentsAsync();
+    Task<ApiResponse<List<GetMentorCoursesCountDto>>> GetMentorsWithMultipleCoursesAsync();
 }

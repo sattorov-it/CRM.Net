@@ -1,4 +1,5 @@
 using System.Net;
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Interfaces;
@@ -8,35 +9,48 @@ namespace Application.Services;
 
 public class StudentGroupService(IStudentGroupRepository studentGroupRepository) : IStudentGroupService
 {
-    private IStudentGroupRepository _repository = studentGroupRepository;
+    private IStudentGroupRepository repository = studentGroupRepository;
 
-    public async Task<ApiResponse<bool>> AddStudentToGroupAsync(StudentGroups studentGroup)
+    public async Task<ApiResponse<bool>> AddStudentToGroupAsync(CreateStudentGroupDto dto)
     {
-        var res = await _repository.AddStudentToGroupAsync(studentGroup);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var studentGroup = new StudentGroups()
+        {
+            StudentId = dto.StudentId,
+            GroupId = dto.GroupId,
+            Status = dto.Status
+        };
+        var res = await repository.AddStudentToGroupAsync(studentGroup);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not added.", res);
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsInGroupAsync(int groupId)
+    public async Task<ApiResponse<List<GetStudentInGroupDto>>> GetStudentsInGroupAsync(int groupId)
     {
-        var res = await _repository.GetStudentsInGroupAsync(groupId);
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Students in group.", res);
+        var studentGroups = await repository.GetStudentsInGroupAsync(groupId);
+        var res = studentGroups.Select(v => new GetStudentInGroupDto()
+        {
+            StudentGroupId = v.Id,
+            StudentId = v.StudentId,
+            FullName = v.Student.FullName,
+            Status = v.Status
+        }).ToList();
+        return new ApiResponse<List<GetStudentInGroupDto>>(HttpStatusCode.OK, "Students in group.", res);
     }
 
     public async Task<ApiResponse<bool>> UpdateStatusAsync(int studentGroupId, string status)
     {
-        var res = await _repository.UpdateStatusAsync(studentGroupId, status);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var res = await repository.UpdateStatusAsync(studentGroupId, status);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
     public async Task<ApiResponse<bool>> RemoveStudentFromGroupAsync(int studentGroupId)
     {
-        var res = await _repository.RemoveStudentFromGroupAsync(studentGroupId);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Removed successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var res = await repository.RemoveStudentFromGroupAsync(studentGroupId);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Removed!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not removed.", res);
     }
 }

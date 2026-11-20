@@ -1,43 +1,48 @@
-using Dapper;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class StudentGroupRepository(AppDbContext appDbContext) : IStudentGroupRepository
+public class StudentGroupRepository(ApplicationDbContext appDbContext) : IStudentGroupRepository
 {
-    private AppDbContext _context = appDbContext;
+    private readonly ApplicationDbContext _context = appDbContext;
 
     public async Task<bool> AddStudentToGroupAsync(StudentGroups studentGroup)
     {
-        using var connection = _context.Connection();
-        var query = "insert into studentgroups(studentid, groupid, status) values(@studentid, @groupid, @status)";
-        var result = await connection.ExecuteAsync(query, studentGroup);
-        return result > 0;
+        _context.StudentGroups.Add(studentGroup);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
-    public async Task<List<dynamic>> GetStudentsInGroupAsync(int groupId)
+    public async Task<List<StudentGroups>> GetStudentsInGroupAsync(int groupId)
     {
-        using var connection = _context.Connection();
-        var query = "select sg.studentgroupid, s.studentid, s.fullname, sg.status from studentgroups sg join students s on s.studentid=sg.studentid where sg.groupid=@groupid";
-        var result = (await connection.QueryAsync(query, new { groupId })).ToList();
-        return result;
+        return await _context.StudentGroups
+            .Include(sg => sg.Student)
+            .Where(sg => sg.GroupId == groupId)
+            .ToListAsync();
     }
 
     public async Task<bool> UpdateStatusAsync(int studentGroupId, string status)
     {
-        using var connection = _context.Connection();
-        var query = "update studentgroups set status=@status where studentgroupid=@studentgroupid";
-        var result = await connection.ExecuteAsync(query, new { studentGroupId, status });
-        return result > 0;
+        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == studentGroupId);
+        if (sg != null)
+        {
+            sg.Status = status;
+        }
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> RemoveStudentFromGroupAsync(int studentGroupId)
     {
-        using var connection = _context.Connection();
-        var query = "delete from studentgroups where studentgroupid=@studentgroupid";
-        var result = await connection.ExecuteAsync(query, new { studentGroupId });
-        return result > 0;
+        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == studentGroupId);
+        if (sg != null)
+        {
+            _context.StudentGroups.Remove(sg);
+        }
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 }

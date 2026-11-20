@@ -1,18 +1,17 @@
+using Application.DTOs;
 using Application.Responses;
-using Domain.Models;
-
 namespace Application.Interfaces;
 
 public interface ICourseService
 {
-    Task<ApiResponse<bool>> AddCourseAsync(Course course);
-    Task<ApiResponse<bool>> UpdateCourseAsync(Course course);
+    Task<ApiResponse<bool>> AddCourseAsync(CreateCourseDto dto);
+    Task<ApiResponse<bool>> UpdateCourseAsync(UpdateCourseDto dto);
     Task<ApiResponse<bool>> DeleteCourseAsync(int courseId);
-    Task<ApiResponse<Course>> GetCourseAsync(int courseId);
-    Task<ApiResponse<List<Course>>> GetAllCoursesAsync();
+    Task<ApiResponse<GetCourseDto>> GetCourseAsync(int courseId);
+    Task<ApiResponse<List<GetCourseDto>>> GetAllCoursesAsync();
 
-    Task<ApiResponse<List<dynamic>>> GetStudentsPerCourseAsync();
-    Task<ApiResponse<dynamic>> GetMostPopularCourseAsync();
-    Task<ApiResponse<List<dynamic>>> GetLeastPopularCoursesAsync();
-    Task<ApiResponse<List<dynamic>>> GetTopThreeCoursesAsync();
+    Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetStudentsPerCourseAsync();
+    Task<ApiResponse<GetCourseStudentsCountDto>> GetMostPopularCourseAsync();
+    Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetLeastPopularCoursesAsync();
+    Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetTopThreeCoursesAsync();
 }

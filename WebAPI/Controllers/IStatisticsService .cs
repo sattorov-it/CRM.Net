@@ -35,7 +35,7 @@ public class StatisticsController(IStatisticsService statisticsService) : Contro
     }
 
     [HttpGet("start-dates")]
-    public async Task<ApiResponse<List<DateTime>>> GetAllStartDates()
+    public async Task<ApiResponse<List<DateOnly>>> GetAllStartDates()
     {
         return await service.GetAllStartDatesAsync();
     }

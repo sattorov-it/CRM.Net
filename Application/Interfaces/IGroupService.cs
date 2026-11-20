@@ -1,16 +1,15 @@
+using Application.DTOs;
 using Application.Responses;
-using Domain.Models;
-
 namespace Application.Interfaces;
 
 public interface IGroupService
 {
-    Task<ApiResponse<bool>> AddGroupAsync(Groups group);
-    Task<ApiResponse<bool>> UpdateGroupAsync(Groups group);
+    Task<ApiResponse<bool>> AddGroupAsync(CreateGroupDto dto);
+    Task<ApiResponse<bool>> UpdateGroupAsync(UpdateGroupDto dto);
     Task<ApiResponse<bool>> DeleteGroupAsync(int groupId);
-    Task<ApiResponse<Groups>> GetGroupAsync(int groupId);
-    Task<ApiResponse<List<Groups>>> GetAllGroupsAsync();
+    Task<ApiResponse<GetGroupDto>> GetGroupAsync(int groupId);
+    Task<ApiResponse<List<GetGroupDto>>> GetAllGroupsAsync();
 
-    Task<ApiResponse<List<dynamic>>> GetStudentsPerGroupAsync();
-    Task<ApiResponse<List<Groups>>> GetEmptyGroupsAsync();
+    Task<ApiResponse<List<GetGroupStudentsCountDto>>> GetStudentsPerGroupAsync();
+    Task<ApiResponse<List<GetGroupDto>>> GetEmptyGroupsAsync();
 }

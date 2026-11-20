@@ -10,6 +10,6 @@ public interface IMentorRepository
     Task<Mentors?> GetMentorAsync(int mentorId);
     Task<List<Mentors>> GetMentorsAsync();
 
-    Task<dynamic> GetMentorWithMostStudentsAsync();
-    Task<List<dynamic>> GetMentorsWithMultipleCoursesAsync();
+    Task<Mentors?> GetMentorWithMostStudentsAsync();
+    Task<List<Mentors>> GetMentorsWithMultipleCoursesAsync();
 }

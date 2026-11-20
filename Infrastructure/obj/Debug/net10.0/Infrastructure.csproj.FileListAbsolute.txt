@@ -29,3 +29,5 @@ C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\obj\Debug\net10.0\Infrastru
 C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\obj\Debug\net10.0\refint\Infrastructure.dll
 C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\obj\Debug\net10.0\Infrastructure.pdb
 C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\obj\Debug\net10.0\ref\Infrastructure.dll
+C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\bin\Debug\net10.0\Infrastructure.runtimeconfig.json
+C:\Users\Vali\Desktop\PROJECT\CRM.Net\Infrastructure\obj\Debug\net10.0\Infrastructure.genruntimeconfig.cache

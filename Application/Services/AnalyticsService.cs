@@ -7,11 +7,11 @@ namespace Application.Services;
 
 public class AnalyticsService(IAnalyticsRepository analyticsRepository) : IAnalyticsService
 {
-    private IAnalyticsRepository _repository = analyticsRepository;
+    private IAnalyticsRepository repository = analyticsRepository;
 
     public async Task<ApiResponse<decimal>> GetCompletionRateAsync()
     {
-        var res = await _repository.GetCompletionRateAsync();
+        var res = await repository.GetCompletionRateAsync();
         return new ApiResponse<decimal>(HttpStatusCode.OK, "Completion rate.", res);
     }
 }

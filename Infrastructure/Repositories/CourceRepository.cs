@@ -1,107 +1,96 @@
-using Dapper;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class CourseRepository(AppDbContext appDbContext) : ICourseRepository
+public class CourseRepository(ApplicationDbContext appDbContext) : ICourseRepository
 {
-    private AppDbContext _context = appDbContext;
+    private readonly ApplicationDbContext _context = appDbContext;
 
     public async Task<bool> AddCourseAsync(Course course)
     {
-        using var connection = _context.Connection();
-        var query = "insert into courses(title, description, durationweeks) values(@title, @description, @durationweeks)";
-        var result = await connection.ExecuteAsync(query, course);
-        return result > 0;
+        _context.Courses.Add(course);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> UpdateCourseAsync(Course course)
     {
-        using var connection = _context.Connection();
-        var query = "update courses set title=@title, description=@description, durationweeks=@durationweeks where courseid=@courseid";
-        var result = await connection.ExecuteAsync(query, course);
-        return result > 0;
+        var c = await _context.Courses.FirstOrDefaultAsync(x => x.Id == course.Id);
+        if (c != null)
+        {
+            c.Title = course.Title;
+            c.Description = course.Description;
+            c.DurationWeeks = course.DurationWeeks;
+        }
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> DeleteCourseAsync(int courseId)
     {
-
-        using var connection = _context.Connection();
-        var query = "delete from courses where courseid=@courseid and not exists (select 1 from groups where courseid=@courseid)";
-        var result = await connection.ExecuteAsync(query, new { courseId });
-        return result > 0;
+        var course = await _context.Courses
+            .Include(x => x.Groups)
+            .FirstOrDefaultAsync(x => x.Id == courseId);
+        if (course == null || course.Groups.Count > 0)
+        {
+            return false;
+        }
+        _context.Courses.Remove(course);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<Course?> GetCourseAsync(int courseId)
     {
-        using var connection = _context.Connection();
-        var query = "select * from courses where courseid=@courseid";
-        var result = await connection.QuerySingleOrDefaultAsync<Course>(query, new { courseId });
-        return result;
+        return await _context.Courses.FirstOrDefaultAsync(x => x.Id == courseId);
     }
 
     public async Task<List<Course>> GetCoursesAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select * from courses order by courseid";
-        var result = (await connection.QueryAsync<Course>(query)).ToList();
-        return result;
+        return await _context.Courses.OrderBy(x => x.Id).ToListAsync();
     }
 
-    public async Task<List<dynamic>> GetStudentsPerCourseAsync()
+    public async Task<List<Course>> GetStudentsPerCourseAsync()
     {
-        using var connection = _context.Connection();
-        var query = @"select c.title, count(distinct sg.studentid) as studentscount
-                      from courses c
-                      left join groups g on g.courseid=c.courseid
-                      left join studentgroups sg on sg.groupid=g.groupid
-                      group by c.courseid, c.title
-                      order by c.courseid";
-        var result = (await connection.QueryAsync(query)).ToList();
-        return result;
+        return await _context.Courses
+            .Include(c => c.Groups)
+            .ThenInclude(g => g.StudentGroups)
+            .OrderBy(c => c.Id)
+            .ToListAsync();
     }
 
-    public async Task<dynamic?> GetMostPopularCourseAsync()
+    public async Task<Course?> GetMostPopularCourseAsync()
     {
-        using var connection = _context.Connection();
-        var query = @"select c.title, count(distinct sg.studentid) as studentscount
-                      from courses c
-                      left join groups g on g.courseid=c.courseid
-                      left join studentgroups sg on sg.groupid=g.groupid
-                      group by c.courseid, c.title
-                      order by studentscount desc, c.title
-                      limit 1";
-        var result = await connection.QueryFirstOrDefaultAsync(query);
-        return result;
+        return await _context.Courses
+            .Include(c => c.Groups)
+            .ThenInclude(g => g.StudentGroups)
+            .OrderByDescending(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(c => c.Title)
+            .FirstOrDefaultAsync();
     }
 
-    public async Task<List<dynamic>> GetLeastPopularCoursesAsync()
+    public async Task<List<Course>> GetLeastPopularCoursesAsync()
     {
-        using var connection = _context.Connection();
-        var query = @"select c.title, count(distinct sg.studentid) as studentscount
-                      from courses c
-                      left join groups g on g.courseid=c.courseid
-                      left join studentgroups sg on sg.groupid=g.groupid
-                      group by c.courseid, c.title
-                      order by studentscount asc, c.title
-                      limit 3";
-        var result = (await connection.QueryAsync(query)).ToList();
-        return result;
+        return await _context.Courses
+            .Include(c => c.Groups)
+            .ThenInclude(g => g.StudentGroups)
+            .OrderBy(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(c => c.Title)
+            .Take(3)
+            .ToListAsync();
     }
 
-    public async Task<List<dynamic>> GetTopThreeCoursesAsync()
+    public async Task<List<Course>> GetTopThreeCoursesAsync()
     {
-        using var connection = _context.Connection();
-        var query = @"select c.title, count(distinct sg.studentid) as studentscount
-                      from courses c
-                      left join groups g on g.courseid=c.courseid
-                      left join studentgroups sg on sg.groupid=g.groupid
-                      group by c.courseid, c.title
-                      order by studentscount desc, c.title
-                      limit 3";
-        var result = (await connection.QueryAsync(query)).ToList();
-        return result;
+        return await _context.Courses
+            .Include(c => c.Groups)
+            .ThenInclude(g => g.StudentGroups)
+            .OrderByDescending(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(c => c.Title)
+            .Take(3)
+            .ToListAsync();
     }
 }

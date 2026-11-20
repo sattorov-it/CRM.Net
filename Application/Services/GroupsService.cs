@@ -1,4 +1,5 @@
 using System.Net;
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Interfaces;
@@ -6,57 +7,105 @@ using Domain.Models;
 
 namespace Application.Services;
 
-public class GroupsService(IGroupRepository groupRepository) : IGroupService
+public class GroupService(IGroupRepository groupRepository) : IGroupService
 {
-    private IGroupRepository _repository = groupRepository;
+    private IGroupRepository repository = groupRepository;
 
-    public async Task<ApiResponse<bool>> AddGroupAsync(Groups group)
+    public async Task<ApiResponse<bool>> AddGroupAsync(CreateGroupDto dto)
     {
-        var res = await _repository.AddGroupAsync(group);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var group = new Groups()
+        {
+            GroupName = dto.GroupName,
+            CourseId = dto.CourseId,
+            MentorId = dto.MentorId,
+            StartDate = dto.StartDate,
+            EndDate = dto.EndDate
+        };
+        var res = await repository.AddGroupAsync(group);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not added.", res);
     }
 
-    public async Task<ApiResponse<bool>> UpdateGroupAsync(Groups group)
+    public async Task<ApiResponse<bool>> UpdateGroupAsync(UpdateGroupDto dto)
     {
-        var res = await _repository.UpdateGroupAsync(group);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var group = new Groups()
+        {
+            Id = dto.Id,
+            GroupName = dto.GroupName,
+            CourseId = dto.CourseId,
+            MentorId = dto.MentorId,
+            StartDate = dto.StartDate,
+            EndDate = dto.EndDate
+        };
+        var res = await repository.UpdateGroupAsync(group);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
     public async Task<ApiResponse<bool>> DeleteGroupAsync(int groupId)
     {
-        var res = await _repository.DeleteGroupAsync(groupId);
-        return res
-        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted successfully!", res)
-        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Something went wrong!", res);
+        var res = await repository.DeleteGroupAsync(groupId);
+        return res == true
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<Groups>> GetGroupAsync(int groupId)
+    public async Task<ApiResponse<GetGroupDto>> GetGroupAsync(int groupId)
     {
-        var res = await _repository.GetGroupAsync(groupId);
-        return res == null
-        ? new ApiResponse<Groups>(HttpStatusCode.NotFound, "Group not found!", null)
-        : new ApiResponse<Groups>(HttpStatusCode.OK, "Group with given id.", res);
+        var res = await repository.GetGroupAsync(groupId);
+        return res != null
+        ? new ApiResponse<GetGroupDto>(HttpStatusCode.OK, "Group with given id.", new GetGroupDto()
+        {
+            Id = res.Id,
+            GroupName = res.GroupName,
+            CourseId = res.CourseId,
+            MentorId = res.MentorId,
+            StartDate = res.StartDate,
+            EndDate = res.EndDate
+        })
+        : new ApiResponse<GetGroupDto>(HttpStatusCode.NotFound, "No group with given id.");
     }
 
-    public async Task<ApiResponse<List<Groups>>> GetAllGroupsAsync()
+    public async Task<ApiResponse<List<GetGroupDto>>> GetAllGroupsAsync()
     {
-        var res = await _repository.GetGroupsAsync();
-        return new ApiResponse<List<Groups>>(HttpStatusCode.OK, "List of groups.", res);
+        var groups = await repository.GetGroupsAsync();
+        var res = groups.Select(v => new GetGroupDto()
+        {
+            Id = v.Id,
+            GroupName = v.GroupName,
+            CourseId = v.CourseId,
+            MentorId = v.MentorId,
+            StartDate = v.StartDate,
+            EndDate = v.EndDate
+        }).ToList();
+        return new ApiResponse<List<GetGroupDto>>(HttpStatusCode.OK, "List of groups.", res);
     }
 
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsPerGroupAsync()
+    public async Task<ApiResponse<List<GetGroupStudentsCountDto>>> GetStudentsPerGroupAsync()
     {
-        var res = await _repository.GetStudentsPerGroupAsync();
-        return new ApiResponse<List<dynamic>>(HttpStatusCode.OK, "Students per group.", res);
+        var groups = await repository.GetStudentsPerGroupAsync();
+        var res = groups.Select(v => new GetGroupStudentsCountDto()
+        {
+            GroupName = v.GroupName,
+            StudentsCount = v.StudentGroups.Count
+        }).ToList();
+        return new ApiResponse<List<GetGroupStudentsCountDto>>(HttpStatusCode.OK, "Students per group.", res);
     }
 
-    public async Task<ApiResponse<List<Groups>>> GetEmptyGroupsAsync()
+    public async Task<ApiResponse<List<GetGroupDto>>> GetEmptyGroupsAsync()
     {
-        var res = await _repository.GetEmptyGroupsAsync();
-        return new ApiResponse<List<Groups>>(HttpStatusCode.OK, "Empty groups.", res);
+        var groups = await repository.GetEmptyGroupsAsync();
+        var res = groups.Select(v => new GetGroupDto()
+        {
+            Id = v.Id,
+            GroupName = v.GroupName,
+            CourseId = v.CourseId,
+            MentorId = v.MentorId,
+            StartDate = v.StartDate,
+            EndDate = v.EndDate
+        }).ToList();
+        return new ApiResponse<List<GetGroupDto>>(HttpStatusCode.OK, "Empty groups.", res);
     }
 }

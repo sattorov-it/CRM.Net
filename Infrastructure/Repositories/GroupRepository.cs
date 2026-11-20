@@ -1,71 +1,72 @@
-using Dapper;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class GroupRepository(AppDbContext appDbContext) : IGroupRepository
+public class GroupRepository(ApplicationDbContext appDbContext) : IGroupRepository
 {
-    private AppDbContext _context = appDbContext;
+    private readonly ApplicationDbContext _context = appDbContext;
 
     public async Task<bool> AddGroupAsync(Groups group)
     {
-        using var connection = _context.Connection();
-        var query = "insert into groups(groupname, courseid, mentorid, startdate, enddate) values(@groupname, @courseid, @mentorid, @startdate, @enddate)";
-        var result = await connection.ExecuteAsync(query, group);
-        return result > 0;
+        _context.Groups.Add(group);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> UpdateGroupAsync(Groups group)
     {
-        using var connection = _context.Connection();
-        var query = "update groups set groupname=@groupname, courseid=@courseid, mentorid=@mentorid, startdate=@startdate, enddate=@enddate where groupid=@groupid";
-        var result = await connection.ExecuteAsync(query, group);
-        return result > 0;
+        var g = await _context.Groups.FirstOrDefaultAsync(x => x.Id == group.Id);
+        if (g != null)
+        {
+            g.GroupName = group.GroupName;
+            g.CourseId = group.CourseId;
+            g.MentorId = group.MentorId;
+            g.StartDate = group.StartDate;
+            g.EndDate = group.EndDate;
+        }
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
     public async Task<bool> DeleteGroupAsync(int groupId)
     {
-        using var connection = _context.Connection();
-        var query = "delete from groups where groupid=@groupid and not exists (select 1 from studentgroups where groupid=@groupid)";
-        var result = await connection.ExecuteAsync(query, new { groupId });
-        return result > 0;
+        var group = await _context.Groups
+            .Include(x => x.StudentGroups)
+            .FirstOrDefaultAsync(x => x.Id == groupId);
+        if (group == null || group.StudentGroups.Count > 0)
+        {
+            return false;
+        }
+        _context.Groups.Remove(group);
+        var res = await _context.SaveChangesAsync();
+        return res > 0;
     }
 
-    public async Task<Groups> GetGroupAsync(int groupId)
+    public async Task<Groups?> GetGroupAsync(int groupId)
     {
-        using var connection = _context.Connection();
-        var query = "select * from groups where groupid=@groupid";
-        var result = await connection.QuerySingleOrDefaultAsync<Groups>(query, new { groupId });
-        return result!;
+        return await _context.Groups.FirstOrDefaultAsync(x => x.Id == groupId);
     }
 
     public async Task<List<Groups>> GetGroupsAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select * from groups order by groupid";
-        var result = (await connection.QueryAsync<Groups>(query)).ToList();
-        return result;
+        return await _context.Groups.OrderBy(x => x.Id).ToListAsync();
     }
 
-    public async Task<List<dynamic>> GetStudentsPerGroupAsync()
+    public async Task<List<Groups>> GetStudentsPerGroupAsync()
     {
-        using var connection = _context.Connection();
-        var query = @"select g.groupname, count(sg.studentid) as studentscount
-                      from groups g
-                      left join studentgroups sg on sg.groupid=g.groupid
-                      group by g.groupid, g.groupname
-                      order by g.groupid";
-        var result = (await connection.QueryAsync(query)).ToList();
-        return result;
+        return await _context.Groups
+            .Include(g => g.StudentGroups)
+            .OrderBy(g => g.Id)
+            .ToListAsync();
     }
 
     public async Task<List<Groups>> GetEmptyGroupsAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select * from groups g where not exists (select 1 from studentgroups sg where sg.groupid=g.groupid)";
-        var result = (await connection.QueryAsync<Groups>(query)).ToList();
-        return result;
+        return await _context.Groups
+            .Where(g => !g.StudentGroups.Any())
+            .ToListAsync();
     }
 }

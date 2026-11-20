@@ -10,8 +10,8 @@ public interface ICourseRepository
     Task<Course?> GetCourseAsync(int courseId);
     Task<List<Course>> GetCoursesAsync();
 
-    Task<List<dynamic>> GetStudentsPerCourseAsync();
-    Task<dynamic> GetMostPopularCourseAsync();
-    Task<List<dynamic>> GetLeastPopularCoursesAsync();
-    Task<List<dynamic>> GetTopThreeCoursesAsync();
+    Task<List<Course>> GetStudentsPerCourseAsync();
+    Task<Course?> GetMostPopularCourseAsync();
+    Task<List<Course>> GetLeastPopularCoursesAsync();
+    Task<List<Course>> GetTopThreeCoursesAsync();
 }

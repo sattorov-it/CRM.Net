@@ -1,46 +1,35 @@
-using Dapper;
 using Domain.Interfaces;
 using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class StatisticsRepository(AppDbContext appDbContext) : IStatisticsRepository
+public class StatisticsRepository(ApplicationDbContext appDbContext) : IStatisticsRepository
 {
-    private AppDbContext _context = appDbContext;
+    private readonly ApplicationDbContext _context = appDbContext;
 
     public async Task<int> GetTotalStudentsCountAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select count(*) from students";
-        return await connection.ExecuteScalarAsync<int>(query);
+        return await _context.Students.CountAsync();
     }
 
     public async Task<int> GetTotalGroupsCountAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select count(distinct groupid) from groups";
-        return await connection.ExecuteScalarAsync<int>(query);
+        return await _context.Groups.CountAsync();
     }
 
     public async Task<int> GetTotalCoursesCountAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select count(distinct courseid) from courses";
-        return await connection.ExecuteScalarAsync<int>(query);
+        return await _context.Courses.CountAsync();
     }
 
     public async Task<int> GetTotalMentorsCountAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select count(*) from mentors";
-        return await connection.ExecuteScalarAsync<int>(query);
+        return await _context.Mentors.CountAsync();
     }
 
-    public async Task<List<DateTime>> GetAllStartDatesAsync()
+    public async Task<List<DateOnly>> GetAllStartDatesAsync()
     {
-        using var connection = _context.Connection();
-        var query = "select distinct startdate from groups order by startdate";
-        var result = (await connection.QueryAsync<DateTime>(query)).ToList();
-        return result;
+        return await _context.Groups.Select(g => g.StartDate).Distinct().OrderBy(x => x).ToListAsync();
     }
 }

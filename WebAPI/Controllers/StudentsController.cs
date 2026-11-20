@@ -1,6 +1,6 @@
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
-using Domain.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,27 +12,27 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     private IStudentService service = studentService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<Students>>> GetStudents()
+    public async Task<ApiResponse<List<GetStudentDto>>> GetStudents()
     {
         return await service.GetAllStudentsAsync();
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ApiResponse<Students>> GetStudent(int id)
+    public async Task<ApiResponse<GetStudentDto>> GetStudent(int id)
     {
         return await service.GetStudentAsync(id);
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddStudent(Students student)
+    public async Task<ApiResponse<bool>> AddStudent(CreateStudentDto dto)
     {
-        return await service.AddStudentAsync(student);
+        return await service.AddStudentAsync(dto);
     }
 
     [HttpPut]
-    public async Task<ApiResponse<bool>> UpdateStudent(Students student)
+    public async Task<ApiResponse<bool>> UpdateStudent(UpdateStudentDto dto)
     {
-        return await service.UpdateStudentAsync(student);
+        return await service.UpdateStudentAsync(dto);
     }
 
     [HttpDelete]
@@ -42,25 +42,25 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     }
 
     [HttpGet("with-groups")]
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsWithGroups()
+    public async Task<ApiResponse<List<GetStudentWithGroupDto>>> GetStudentsWithGroups()
     {
         return await service.GetStudentsWithGroupsAsync();
     }
 
     [HttpGet("without-groups")]
-    public async Task<ApiResponse<List<Students>>> GetStudentsWithoutGroups()
+    public async Task<ApiResponse<List<GetStudentDto>>> GetStudentsWithoutGroups()
     {
         return await service.GetStudentsWithoutGroupsAsync();
     }
 
     [HttpGet("dropped-out")]
-    public async Task<ApiResponse<List<Students>>> GetDroppedOutStudents()
+    public async Task<ApiResponse<List<GetStudentDto>>> GetDroppedOutStudents()
     {
         return await service.GetDroppedOutStudentsAsync();
     }
 
     [HttpGet("graduated")]
-    public async Task<ApiResponse<List<Students>>> GetGraduatedStudents()
+    public async Task<ApiResponse<List<GetStudentDto>>> GetGraduatedStudents()
     {
         return await service.GetGraduatedStudentsAsync();
     }

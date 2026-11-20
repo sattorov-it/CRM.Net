@@ -1,6 +1,6 @@
+using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
-using Domain.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,27 +12,27 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     private ICourseService service = courseService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<Course>>> GetCourses()
+    public async Task<ApiResponse<List<GetCourseDto>>> GetCourses()
     {
         return await service.GetAllCoursesAsync();
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ApiResponse<Course>> GetCourse(int id)
+    public async Task<ApiResponse<GetCourseDto>> GetCourse(int id)
     {
         return await service.GetCourseAsync(id);
     }
 
     [HttpPost]
-    public async Task<ApiResponse<bool>> AddCourse(Course course)
+    public async Task<ApiResponse<bool>> AddCourse(CreateCourseDto dto)
     {
-        return await service.AddCourseAsync(course);
+        return await service.AddCourseAsync(dto);
     }
 
     [HttpPut]
-    public async Task<ApiResponse<bool>> UpdateCourse(Course course)
+    public async Task<ApiResponse<bool>> UpdateCourse(UpdateCourseDto dto)
     {
-        return await service.UpdateCourseAsync(course);
+        return await service.UpdateCourseAsync(dto);
     }
 
     [HttpDelete]
@@ -42,25 +42,25 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     }
 
     [HttpGet("students-per-course")]
-    public async Task<ApiResponse<List<dynamic>>> GetStudentsPerCourse()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetStudentsPerCourse()
     {
         return await service.GetStudentsPerCourseAsync();
     }
 
     [HttpGet("most-popular")]
-    public async Task<ApiResponse<dynamic>> GetMostPopularCourse()
+    public async Task<ApiResponse<GetCourseStudentsCountDto>> GetMostPopularCourse()
     {
         return await service.GetMostPopularCourseAsync();
     }
 
     [HttpGet("least-popular")]
-    public async Task<ApiResponse<List<dynamic>>> GetLeastPopularCourses()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetLeastPopularCourses()
     {
         return await service.GetLeastPopularCoursesAsync();
     }
 
     [HttpGet("top-three")]
-    public async Task<ApiResponse<List<dynamic>>> GetTopThreeCourses()
+    public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetTopThreeCourses()
     {
         return await service.GetTopThreeCoursesAsync();
     }
