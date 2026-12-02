@@ -1,3 +1,4 @@
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
@@ -48,9 +49,61 @@ public class CourseRepository(ApplicationDbContext appDbContext) : ICourseReposi
         return await _context.Courses.FirstOrDefaultAsync(x => x.Id == courseId);
     }
 
-    public async Task<List<Course>> GetCoursesAsync()
+    public async Task<(List<Course> Courses, int TotalRecords)> GetCoursesAsync(CourseFilter filter)
     {
-        return await _context.Courses.OrderBy(x => x.Id).ToListAsync();
+        var courses = _context.Courses.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Title))
+        {
+            courses = courses.Where(x => x.Title.ToLower().Contains(filter.Title.ToLower()));
+        }
+
+        if (filter.MinDurationWeeks.HasValue)
+        {
+            courses = courses.Where(x => x.DurationWeeks >= filter.MinDurationWeeks.Value);
+        }
+
+        if (filter.MaxDurationWeeks.HasValue)
+        {
+            courses = courses.Where(x => x.DurationWeeks <= filter.MaxDurationWeeks.Value);
+        }
+
+        var totalRecords = await courses.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Course>(), totalRecords);
+        }
+
+        var pageCourses = await courses
+            .OrderBy(x => x.Id)
+            .Skip((int)offset)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (pageCourses, totalRecords);
+    }
+
+    public async Task<int> GetAmountOfCoursesAsync(CourseFilter filter)
+    {
+        var courses = _context.Courses.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Title))
+        {
+            courses = courses.Where(x => x.Title.ToLower().Contains(filter.Title.ToLower()));
+        }
+
+        if (filter.MinDurationWeeks.HasValue)
+        {
+            courses = courses.Where(x => x.DurationWeeks >= filter.MinDurationWeeks.Value);
+        }
+
+        if (filter.MaxDurationWeeks.HasValue)
+        {
+            courses = courses.Where(x => x.DurationWeeks <= filter.MaxDurationWeeks.Value);
+        }
+
+        return await courses.CountAsync();
     }
 
     public async Task<List<Course>> GetStudentsPerCourseAsync()

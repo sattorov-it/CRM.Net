@@ -2,6 +2,7 @@ using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -62,9 +63,13 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
         : new ApiResponse<GetCourseDto>(HttpStatusCode.NotFound, "No course with given id.");
     }
 
-    public async Task<ApiResponse<List<GetCourseDto>>> GetAllCoursesAsync()
+    public async Task<PagedResponse<List<GetCourseDto>>> GetAllCoursesAsync(CourseFilter? filter)
     {
-        var courses = await repository.GetCoursesAsync();
+        filter ??= new CourseFilter();
+        filter.Page = Math.Max(1, filter.Page);
+        filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
+
+        var (courses, totalRecords) = await repository.GetCoursesAsync(filter);
         var res = courses.Select(v => new GetCourseDto()
         {
             Id = v.Id,
@@ -72,7 +77,21 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
             Description = v.Description,
             DurationWeeks = v.DurationWeeks
         }).ToList();
-        return new ApiResponse<List<GetCourseDto>>(HttpStatusCode.OK, "List of courses.", res);
+        var totalPages = (int)Math.Ceiling(totalRecords / (double)filter.PageSize);
+        return new PagedResponse<List<GetCourseDto>>()
+        {
+            Data = res,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = totalPages
+        };
+    }
+
+    public async Task<ApiResponse<int>> GetAmountOfCoursesAsync(CourseFilter filter)
+    {
+        var res = await repository.GetAmountOfCoursesAsync(filter);
+        return new ApiResponse<int>(HttpStatusCode.OK, "Amount of courses.", res);
     }
 
     public async Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetStudentsPerCourseAsync()

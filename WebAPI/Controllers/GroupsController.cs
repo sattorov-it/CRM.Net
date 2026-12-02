@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,9 +13,15 @@ public class GroupsController(IGroupService groupService) : ControllerBase
     private IGroupService service = groupService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<GetGroupDto>>> GetGroups()
+    public async Task<PagedResponse<List<GetGroupDto>>> GetGroups([FromQuery] GroupFilter filter)
     {
-        return await service.GetAllGroupsAsync();
+        return await service.GetAllGroupsAsync(filter);
+    }
+
+    [HttpGet("amount")]
+    public async Task<ApiResponse<int>> GetAmountOfGroups([FromQuery] GroupFilter filter)
+    {
+        return await service.GetAmountOfGroupsAsync(filter);
     }
 
     [HttpGet("{id:int}")]

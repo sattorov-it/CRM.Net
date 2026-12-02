@@ -1,3 +1,4 @@
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
@@ -49,9 +50,51 @@ public class MentorRepository(ApplicationDbContext appDbContext) : IMentorReposi
         return await _context.Mentors.FirstOrDefaultAsync(x => x.Id == mentorId);
     }
 
-    public async Task<List<Mentors>> GetMentorsAsync()
+    public async Task<(List<Mentors> Mentors, int TotalRecords)> GetMentorsAsync(MentorFilter filter)
     {
-        return await _context.Mentors.OrderBy(x => x.Id).ToListAsync();
+        var mentors = _context.Mentors.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            mentors = mentors.Where(x => x.FullName.ToLower().Contains(filter.Name.ToLower()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Specialization))
+        {
+            mentors = mentors.Where(x => x.Specialization.ToLower().Contains(filter.Specialization.ToLower()));
+        }
+
+        var totalRecords = await mentors.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Mentors>(), totalRecords);
+        }
+
+        var pageMentors = await mentors
+            .OrderBy(x => x.Id)
+            .Skip((int)offset)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (pageMentors, totalRecords);
+    }
+
+    public async Task<int> GetAmountOfMentorsAsync(MentorFilter filter)
+    {
+        var mentors = _context.Mentors.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            mentors = mentors.Where(x => x.FullName.ToLower().Contains(filter.Name.ToLower()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Specialization))
+        {
+            mentors = mentors.Where(x => x.Specialization.ToLower().Contains(filter.Specialization.ToLower()));
+        }
+
+        return await mentors.CountAsync();
     }
 
     public async Task<Mentors?> GetMentorWithMostStudentsAsync()

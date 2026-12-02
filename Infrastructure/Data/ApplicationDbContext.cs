@@ -10,9 +10,14 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Mentors> Mentors { get; set; }
     public DbSet<Groups> Groups { get; set; }
     public DbSet<StudentGroups> StudentGroups { get; set; }
+    public DbSet<AppUser> AppUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AppUser>()
+            .HasIndex(x => x.Username)
+            .IsUnique();
+
         modelBuilder.Entity<Students>(entity =>
         {
             entity.HasIndex(s => s.Email).IsUnique();

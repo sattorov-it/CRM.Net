@@ -1,3 +1,4 @@
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
@@ -31,28 +32,80 @@ public class GroupRepository(ApplicationDbContext appDbContext) : IGroupReposito
         return res > 0;
     }
 
-    public async Task<bool> DeleteGroupAsync(int groupId)
+    public async Task<bool> DeleteGroupAsync(int id)
     {
         var group = await _context.Groups
             .Include(x => x.StudentGroups)
-            .FirstOrDefaultAsync(x => x.Id == groupId);
-        if (group == null || group.StudentGroups.Count > 0)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (group != null && group.StudentGroups.Count == 0)
         {
-            return false;
+            _context.Groups.Remove(group);
         }
-        _context.Groups.Remove(group);
         var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
-    public async Task<Groups?> GetGroupAsync(int groupId)
+    public async Task<Groups> GetGroupAsync(int id)
     {
-        return await _context.Groups.FirstOrDefaultAsync(x => x.Id == groupId);
+        var group = await _context.Groups.FirstOrDefaultAsync(x => x.Id == id);
+        return group ?? new();
     }
 
-    public async Task<List<Groups>> GetGroupsAsync()
+    public async Task<(List<Groups> Groups, int TotalRecords)> GetGroupsAsync(GroupFilter filter)
     {
-        return await _context.Groups.OrderBy(x => x.Id).ToListAsync();
+        var groups = _context.Groups.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.GroupName))
+        {
+            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
+        }
+
+        if (filter.CourseId.HasValue)
+        {
+            groups = groups.Where(x => x.CourseId == filter.CourseId.Value);
+        }
+
+        if (filter.MentorId.HasValue)
+        {
+            groups = groups.Where(x => x.MentorId == filter.MentorId.Value);
+        }
+
+        var totalRecords = await groups.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Groups>(), totalRecords);
+        }
+
+        var pageGroups = await groups
+            .OrderBy(x => x.Id)
+            .Skip((int)offset)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (pageGroups, totalRecords);
+    }
+
+    public async Task<int> GetAmountOfGroupsAsync(GroupFilter filter)
+    {
+        var groups = _context.Groups.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.GroupName))
+        {
+            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
+        }
+
+        if (filter.CourseId.HasValue)
+        {
+            groups = groups.Where(x => x.CourseId == filter.CourseId.Value);
+        }
+
+        if (filter.MentorId.HasValue)
+        {
+            groups = groups.Where(x => x.MentorId == filter.MentorId.Value);
+        }
+
+        return await groups.CountAsync();
     }
 
     public async Task<List<Groups>> GetStudentsPerGroupAsync()

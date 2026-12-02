@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,9 +13,15 @@ public class MentorsController(IMentorService mentorService) : ControllerBase
     private IMentorService service = mentorService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<GetMentorDto>>> GetMentors()
+    public async Task<PagedResponse<List<GetMentorDto>>> GetMentors([FromQuery] MentorFilter filter)
     {
-        return await service.GetAllMentorsAsync();
+        return await service.GetAllMentorsAsync(filter);
+    }
+
+    [HttpGet("amount")]
+    public async Task<ApiResponse<int>> GetAmountOfMentors([FromQuery] MentorFilter filter)
+    {
+        return await service.GetAmountOfMentorsAsync(filter);
     }
 
     [HttpGet("{id:int}")]

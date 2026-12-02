@@ -2,6 +2,7 @@ using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -68,9 +69,13 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
         : new ApiResponse<GetGroupDto>(HttpStatusCode.NotFound, "No group with given id.");
     }
 
-    public async Task<ApiResponse<List<GetGroupDto>>> GetAllGroupsAsync()
+    public async Task<PagedResponse<List<GetGroupDto>>> GetAllGroupsAsync(GroupFilter? filter)
     {
-        var groups = await repository.GetGroupsAsync();
+        filter ??= new GroupFilter();
+        filter.Page = Math.Max(1, filter.Page);
+        filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
+
+        var (groups, totalRecords) = await repository.GetGroupsAsync(filter);
         var res = groups.Select(v => new GetGroupDto()
         {
             Id = v.Id,
@@ -80,7 +85,21 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
             StartDate = v.StartDate,
             EndDate = v.EndDate
         }).ToList();
-        return new ApiResponse<List<GetGroupDto>>(HttpStatusCode.OK, "List of groups.", res);
+        var totalPages = (int)Math.Ceiling(totalRecords / (double)filter.PageSize);
+        return new PagedResponse<List<GetGroupDto>>()
+        {
+            Data = res,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = totalPages
+        };
+    }
+
+    public async Task<ApiResponse<int>> GetAmountOfGroupsAsync(GroupFilter filter)
+    {
+        var res = await repository.GetAmountOfGroupsAsync(filter);
+        return new ApiResponse<int>(HttpStatusCode.OK, "Amount of groups.", res);
     }
 
     public async Task<ApiResponse<List<GetGroupStudentsCountDto>>> GetStudentsPerGroupAsync()

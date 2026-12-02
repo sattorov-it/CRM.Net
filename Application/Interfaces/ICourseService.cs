@@ -1,5 +1,6 @@
 using Application.DTOs;
 using Application.Responses;
+using Domain.Filters;
 namespace Application.Interfaces;
 
 public interface ICourseService
@@ -8,7 +9,8 @@ public interface ICourseService
     Task<ApiResponse<bool>> UpdateCourseAsync(UpdateCourseDto dto);
     Task<ApiResponse<bool>> DeleteCourseAsync(int courseId);
     Task<ApiResponse<GetCourseDto>> GetCourseAsync(int courseId);
-    Task<ApiResponse<List<GetCourseDto>>> GetAllCoursesAsync();
+    Task<PagedResponse<List<GetCourseDto>>> GetAllCoursesAsync(CourseFilter? filter);
+    Task<ApiResponse<int>> GetAmountOfCoursesAsync(CourseFilter filter);
 
     Task<ApiResponse<List<GetCourseStudentsCountDto>>> GetStudentsPerCourseAsync();
     Task<ApiResponse<GetCourseStudentsCountDto>> GetMostPopularCourseAsync();

@@ -1,3 +1,4 @@
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 using Infrastructure.Data;
@@ -49,9 +50,51 @@ public class StudentRepository(ApplicationDbContext appDbContext) : IStudentRepo
         return await _context.Students.FirstOrDefaultAsync(x => x.Id == studentId);
     }
 
-    public async Task<List<Students>> GetStudentsAsync()
+    public async Task<(List<Students> Students, int TotalRecords)> GetStudentsAsync(StudentFilter filter)
     {
-        return await _context.Students.OrderBy(x => x.Id).ToListAsync();
+        var students = _context.Students.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            students = students.Where(x => x.FullName.ToLower().Contains(filter.Name.ToLower()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Email))
+        {
+            students = students.Where(x => x.Email.ToLower().Contains(filter.Email.ToLower()));
+        }
+
+        var totalRecords = await students.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Students>(), totalRecords);
+        }
+
+        var pageStudents = await students
+            .OrderBy(x => x.Id)
+            .Skip((int)offset)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return (pageStudents, totalRecords);
+    }
+
+    public async Task<int> GetAmountOfStudentsAsync(StudentFilter filter)
+    {
+        var students = _context.Students.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            students = students.Where(x => x.FullName.ToLower().Contains(filter.Name.ToLower()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Email))
+        {
+            students = students.Where(x => x.Email.ToLower().Contains(filter.Email.ToLower()));
+        }
+
+        return await students.CountAsync();
     }
 
     public async Task<List<Students>> GetStudentsWithGroupsAsync()

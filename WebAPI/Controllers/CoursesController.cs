@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
@@ -12,9 +13,15 @@ public class CoursesController(ICourseService courseService) : ControllerBase
     private ICourseService service = courseService;
 
     [HttpGet]
-    public async Task<ApiResponse<List<GetCourseDto>>> GetCourses()
+    public async Task<PagedResponse<List<GetCourseDto>>> GetCourses([FromQuery] CourseFilter filter)
     {
-        return await service.GetAllCoursesAsync();
+        return await service.GetAllCoursesAsync(filter);
+    }
+
+    [HttpGet("amount")]
+    public async Task<ApiResponse<int>> GetAmountOfCourses([FromQuery] CourseFilter filter)
+    {
+        return await service.GetAmountOfCoursesAsync(filter);
     }
 
     [HttpGet("{id:int}")]

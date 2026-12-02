@@ -2,6 +2,7 @@ using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
 
@@ -65,9 +66,13 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
         : new ApiResponse<GetStudentDto>(HttpStatusCode.NotFound, "No student with given id.");
     }
 
-    public async Task<ApiResponse<List<GetStudentDto>>> GetAllStudentsAsync()
+    public async Task<PagedResponse<List<GetStudentDto>>> GetAllStudentsAsync(StudentFilter? filter)
     {
-        var students = await repository.GetStudentsAsync();
+        filter ??= new StudentFilter();
+        filter.Page = Math.Max(1, filter.Page);
+        filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
+
+        var (students, totalRecords) = await repository.GetStudentsAsync(filter);
         var res = students.Select(v => new GetStudentDto()
         {
             Id = v.Id,
@@ -76,7 +81,21 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
             Phone = v.Phone,
             EnrollmentDate = v.EnrollmentDate
         }).ToList();
-        return new ApiResponse<List<GetStudentDto>>(HttpStatusCode.OK, "List of students.", res);
+        var totalPages = (int)Math.Ceiling(totalRecords / (double)filter.PageSize);
+        return new PagedResponse<List<GetStudentDto>>()
+        {
+            Data = res,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalRecords = totalRecords,
+            TotalPages = totalPages
+        };
+    }
+
+    public async Task<ApiResponse<int>> GetAmountOfStudentsAsync(StudentFilter filter)
+    {
+        var res = await repository.GetAmountOfStudentsAsync(filter);
+        return new ApiResponse<int>(HttpStatusCode.OK, "Amount of students.", res);
     }
 
     public async Task<ApiResponse<List<GetStudentWithGroupDto>>> GetStudentsWithGroupsAsync()
