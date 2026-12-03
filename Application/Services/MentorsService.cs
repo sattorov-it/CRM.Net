@@ -43,17 +43,17 @@ public class MentorService(IMentorRepository mentorRepository) : IMentorService
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
-    public async Task<ApiResponse<bool>> DeleteMentorAsync(int mentorId)
+    public async Task<ApiResponse<bool>> DeleteMentorAsync(int id)
     {
-        var res = await repository.DeleteMentorAsync(mentorId);
+        var res = await repository.DeleteMentorAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<GetMentorDto>> GetMentorAsync(int mentorId)
+    public async Task<ApiResponse<GetMentorDto>> GetMentorAsync(int id)
     {
-        var res = await repository.GetMentorAsync(mentorId);
+        var res = await repository.GetMentorAsync(id);
         return res != null
         ? new ApiResponse<GetMentorDto>(HttpStatusCode.OK, "Mentor with given id.", new GetMentorDto()
         {
@@ -66,7 +66,7 @@ public class MentorService(IMentorRepository mentorRepository) : IMentorService
         : new ApiResponse<GetMentorDto>(HttpStatusCode.NotFound, "No mentor with given id.");
     }
 
-    public async Task<PagedResponse<List<GetMentorDto>>> GetAllMentorsAsync(MentorFilter? filter)
+    public async Task<PagedResponse<List<GetMentorDto>>> GetMentorsAsync(MentorFilter? filter)
     {
         filter ??= new MentorFilter();
         filter.Page = Math.Max(1, filter.Page);

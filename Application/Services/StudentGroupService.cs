@@ -38,17 +38,17 @@ public class StudentGroupService(IStudentGroupRepository studentGroupRepository)
         return new ApiResponse<List<GetStudentInGroupDto>>(HttpStatusCode.OK, "Students in group.", res);
     }
 
-    public async Task<ApiResponse<bool>> UpdateStatusAsync(int studentGroupId, string status)
+    public async Task<ApiResponse<bool>> UpdateStatusAsync(int id, string status)
     {
-        var res = await repository.UpdateStatusAsync(studentGroupId, status);
+        var res = await repository.UpdateStatusAsync(id, status);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
-    public async Task<ApiResponse<bool>> RemoveStudentFromGroupAsync(int studentGroupId)
+    public async Task<ApiResponse<bool>> RemoveStudentFromGroupAsync(int id)
     {
-        var res = await repository.RemoveStudentFromGroupAsync(studentGroupId);
+        var res = await repository.RemoveStudentFromGroupAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Removed!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not removed.", res);

@@ -31,23 +31,23 @@ public class MentorRepository(ApplicationDbContext appDbContext) : IMentorReposi
         return res > 0;
     }
 
-    public async Task<bool> DeleteMentorAsync(int mentorId)
+    public async Task<bool> DeleteMentorAsync(int id)
     {
         var mentor = await _context.Mentors
             .Include(x => x.Groups)
-            .FirstOrDefaultAsync(x => x.Id == mentorId);
-        if (mentor == null || mentor.Groups.Count > 0)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (mentor != null && mentor.Groups.Count == 0)
         {
-            return false;
+            _context.Mentors.Remove(mentor);
         }
-        _context.Mentors.Remove(mentor);
         var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
-    public async Task<Mentors?> GetMentorAsync(int mentorId)
+    public async Task<Mentors> GetMentorAsync(int id)
     {
-        return await _context.Mentors.FirstOrDefaultAsync(x => x.Id == mentorId);
+        var mentor = await _context.Mentors.FirstOrDefaultAsync(x => x.Id == id);
+        return mentor ?? new();
     }
 
     public async Task<(List<Mentors> Mentors, int TotalRecords)> GetMentorsAsync(MentorFilter filter)
@@ -100,18 +100,18 @@ public class MentorRepository(ApplicationDbContext appDbContext) : IMentorReposi
     public async Task<Mentors?> GetMentorWithMostStudentsAsync()
     {
         return await _context.Mentors
-            .Include(m => m.Groups)
-            .ThenInclude(g => g.StudentGroups)
-            .Where(m => m.Groups.Any(g => g.StudentGroups.Any()))
-            .OrderByDescending(m => m.Groups.SelectMany(g => g.StudentGroups).Count())
+            .Include(x => x.Groups)
+            .ThenInclude(x => x.StudentGroups)
+            .Where(x => x.Groups.Any(g => g.StudentGroups.Any()))
+            .OrderByDescending(x => x.Groups.SelectMany(g => g.StudentGroups).Count())
             .FirstOrDefaultAsync();
     }
 
     public async Task<List<Mentors>> GetMentorsWithMultipleCoursesAsync()
     {
         return await _context.Mentors
-            .Include(m => m.Groups)
-            .Where(m => m.Groups.Select(g => g.CourseId).Distinct().Count() > 1)
+            .Include(x => x.Groups)
+            .Where(x => x.Groups.Select(g => g.CourseId).Distinct().Count() > 1)
             .ToListAsync();
     }
 }

@@ -31,23 +31,23 @@ public class StudentRepository(ApplicationDbContext appDbContext) : IStudentRepo
         return res > 0;
     }
 
-    public async Task<bool> DeleteStudentAsync(int studentId)
+    public async Task<bool> DeleteStudentAsync(int id)
     {
         var student = await _context.Students
             .Include(x => x.StudentGroups)
-            .FirstOrDefaultAsync(x => x.Id == studentId);
-        if (student == null || student.StudentGroups.Count > 0)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (student != null && student.StudentGroups.Count == 0)
         {
-            return false;
+            _context.Students.Remove(student);
         }
-        _context.Students.Remove(student);
         var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
-    public async Task<Students?> GetStudentAsync(int studentId)
+    public async Task<Students> GetStudentAsync(int id)
     {
-        return await _context.Students.FirstOrDefaultAsync(x => x.Id == studentId);
+        var student = await _context.Students.FirstOrDefaultAsync(x => x.Id == id);
+        return student ?? new();
     }
 
     public async Task<(List<Students> Students, int TotalRecords)> GetStudentsAsync(StudentFilter filter)
@@ -100,24 +100,24 @@ public class StudentRepository(ApplicationDbContext appDbContext) : IStudentRepo
     public async Task<List<Students>> GetStudentsWithGroupsAsync()
     {
         return await _context.Students
-            .Include(s => s.StudentGroups)
-            .ThenInclude(sg => sg.Group)
-            .Where(s => s.StudentGroups.Any())
-            .OrderBy(s => s.Id)
+            .Include(x => x.StudentGroups)
+            .ThenInclude(x => x.Group)
+            .Where(x => x.StudentGroups.Any())
+            .OrderBy(x => x.Id)
             .ToListAsync();
     }
 
     public async Task<List<Students>> GetStudentsWithoutGroupsAsync()
     {
         return await _context.Students
-            .Where(s => !s.StudentGroups.Any())
+            .Where(x => !x.StudentGroups.Any())
             .ToListAsync();
     }
 
     public async Task<List<Students>> GetDroppedOutStudentsAsync()
     {
         return await _context.Students
-            .Where(s => s.StudentGroups.Any(sg => sg.Status == "Отчислен"))
+            .Where(x => x.StudentGroups.Any(sg => sg.Status == "Отчислен"))
             .ToListAsync();
     }
 
@@ -125,7 +125,7 @@ public class StudentRepository(ApplicationDbContext appDbContext) : IStudentRepo
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         return await _context.Students
-            .Where(s => s.StudentGroups.Any(sg => sg.Group.EndDate < today))
+            .Where(x => x.StudentGroups.Any(sg => sg.Group.EndDate < today))
             .ToListAsync();
     }
 }

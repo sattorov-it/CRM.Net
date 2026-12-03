@@ -19,14 +19,14 @@ public class StudentGroupRepository(ApplicationDbContext appDbContext) : IStuden
     public async Task<List<StudentGroups>> GetStudentsInGroupAsync(int groupId)
     {
         return await _context.StudentGroups
-            .Include(sg => sg.Student)
-            .Where(sg => sg.GroupId == groupId)
+            .Include(x => x.Student)
+            .Where(x => x.GroupId == groupId)
             .ToListAsync();
     }
 
-    public async Task<bool> UpdateStatusAsync(int studentGroupId, string status)
+    public async Task<bool> UpdateStatusAsync(int id, string status)
     {
-        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == studentGroupId);
+        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == id);
         if (sg != null)
         {
             sg.Status = status;
@@ -35,9 +35,9 @@ public class StudentGroupRepository(ApplicationDbContext appDbContext) : IStuden
         return res > 0;
     }
 
-    public async Task<bool> RemoveStudentFromGroupAsync(int studentGroupId)
+    public async Task<bool> RemoveStudentFromGroupAsync(int id)
     {
-        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == studentGroupId);
+        var sg = await _context.StudentGroups.FirstOrDefaultAsync(x => x.Id == id);
         if (sg != null)
         {
             _context.StudentGroups.Remove(sg);

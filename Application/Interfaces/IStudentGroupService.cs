@@ -6,6 +6,6 @@ public interface IStudentGroupService
 {
     Task<ApiResponse<bool>> AddStudentToGroupAsync(CreateStudentGroupDto dto);
     Task<ApiResponse<List<GetStudentInGroupDto>>> GetStudentsInGroupAsync(int groupId);
-    Task<ApiResponse<bool>> UpdateStatusAsync(int studentGroupId, string status);
-    Task<ApiResponse<bool>> RemoveStudentFromGroupAsync(int studentGroupId);
+    Task<ApiResponse<bool>> UpdateStatusAsync(int id, string status);
+    Task<ApiResponse<bool>> RemoveStudentFromGroupAsync(int id);
 }

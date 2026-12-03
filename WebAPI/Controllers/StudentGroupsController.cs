@@ -1,10 +1,12 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class StudentGroupsController(IStudentGroupService studentGroupService) : ControllerBase
@@ -24,14 +26,14 @@ public class StudentGroupsController(IStudentGroupService studentGroupService) :
     }
 
     [HttpPut("status")]
-    public async Task<ApiResponse<bool>> UpdateStatus(int studentGroupId, string status)
+    public async Task<ApiResponse<bool>> UpdateStatus(int id, string status)
     {
-        return await service.UpdateStatusAsync(studentGroupId, status);
+        return await service.UpdateStatusAsync(id, status);
     }
 
     [HttpDelete]
-    public async Task<ApiResponse<bool>> RemoveStudentFromGroup(int studentGroupId)
+    public async Task<ApiResponse<bool>> RemoveStudentFromGroup(int id)
     {
-        return await service.RemoveStudentFromGroupAsync(studentGroupId);
+        return await service.RemoveStudentFromGroupAsync(id);
     }
 }

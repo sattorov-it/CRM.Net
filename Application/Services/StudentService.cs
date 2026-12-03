@@ -43,17 +43,17 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
-    public async Task<ApiResponse<bool>> DeleteStudentAsync(int studentId)
+    public async Task<ApiResponse<bool>> DeleteStudentAsync(int id)
     {
-        var res = await repository.DeleteStudentAsync(studentId);
+        var res = await repository.DeleteStudentAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<GetStudentDto>> GetStudentAsync(int studentId)
+    public async Task<ApiResponse<GetStudentDto>> GetStudentAsync(int id)
     {
-        var res = await repository.GetStudentAsync(studentId);
+        var res = await repository.GetStudentAsync(id);
         return res != null
         ? new ApiResponse<GetStudentDto>(HttpStatusCode.OK, "Student with given id.", new GetStudentDto()
         {
@@ -66,7 +66,7 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
         : new ApiResponse<GetStudentDto>(HttpStatusCode.NotFound, "No student with given id.");
     }
 
-    public async Task<PagedResponse<List<GetStudentDto>>> GetAllStudentsAsync(StudentFilter? filter)
+    public async Task<PagedResponse<List<GetStudentDto>>> GetStudentsAsync(StudentFilter? filter)
     {
         filter ??= new StudentFilter();
         filter.Page = Math.Max(1, filter.Page);

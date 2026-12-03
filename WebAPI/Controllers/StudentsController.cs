@@ -2,10 +2,11 @@ using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebAPI.Controllers;
-
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class StudentsController(IStudentService studentService) : ControllerBase
@@ -15,13 +16,7 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     [HttpGet]
     public async Task<PagedResponse<List<GetStudentDto>>> GetStudents([FromQuery] StudentFilter filter)
     {
-        return await service.GetAllStudentsAsync(filter);
-    }
-
-    [HttpGet("amount")]
-    public async Task<ApiResponse<int>> GetAmountOfStudents([FromQuery] StudentFilter filter)
-    {
-        return await service.GetAmountOfStudentsAsync(filter);
+        return await service.GetStudentsAsync(filter);
     }
 
     [HttpGet("{id:int}")]
@@ -46,6 +41,12 @@ public class StudentsController(IStudentService studentService) : ControllerBase
     public async Task<ApiResponse<bool>> DeleteStudent(int id)
     {
         return await service.DeleteStudentAsync(id);
+    }
+
+    [HttpGet("amount")]
+    public async Task<ApiResponse<int>> GetAmountOfStudents([FromQuery] StudentFilter filter)
+    {
+        return await service.GetAmountOfStudentsAsync(filter);
     }
 
     [HttpGet("with-groups")]

@@ -14,39 +14,44 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Students>()
+            .HasIndex(s => s.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<Mentors>()
+            .HasIndex(m => m.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<Course>()
+            .HasIndex(c => c.Title)
+            .IsUnique();
+
+        modelBuilder.Entity<Course>()
+            .HasMany(c => c.Groups)
+            .WithOne(g => g.Course)
+            .HasForeignKey(g => g.CourseId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Mentors>()
+            .HasMany(m => m.Groups)
+            .WithOne(g => g.Mentor)
+            .HasForeignKey(g => g.MentorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Students>()
+            .HasMany(s => s.StudentGroups)
+            .WithOne(sg => sg.Student)
+            .HasForeignKey(sg => sg.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Groups>()
+            .HasMany(g => g.StudentGroups)
+            .WithOne(sg => sg.Group)
+            .HasForeignKey(sg => sg.GroupId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<AppUser>()
             .HasIndex(x => x.Username)
             .IsUnique();
-
-        modelBuilder.Entity<Students>(entity =>
-        {
-            entity.HasIndex(s => s.Email).IsUnique();
-        });
-
-        modelBuilder.Entity<Groups>(entity =>
-        {
-            entity.HasOne(g => g.Course)
-                  .WithMany(c => c.Groups)
-                  .HasForeignKey(g => g.CourseId)
-                  .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(g => g.Mentor)
-                  .WithMany(m => m.Groups)
-                  .HasForeignKey(g => g.MentorId)
-                  .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        modelBuilder.Entity<StudentGroups>(entity =>
-        {
-            entity.HasOne(sg => sg.Student)
-                  .WithMany(s => s.StudentGroups)
-                  .HasForeignKey(sg => sg.StudentId)
-                  .OnDelete(DeleteBehavior.Restrict);
-
-            entity.HasOne(sg => sg.Group)
-                  .WithMany(g => g.StudentGroups)
-                  .HasForeignKey(sg => sg.GroupId)
-                  .OnDelete(DeleteBehavior.Restrict);
-        });
     }
 }

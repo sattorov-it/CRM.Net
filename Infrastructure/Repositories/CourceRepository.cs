@@ -30,23 +30,23 @@ public class CourseRepository(ApplicationDbContext appDbContext) : ICourseReposi
         return res > 0;
     }
 
-    public async Task<bool> DeleteCourseAsync(int courseId)
+    public async Task<bool> DeleteCourseAsync(int id)
     {
         var course = await _context.Courses
             .Include(x => x.Groups)
-            .FirstOrDefaultAsync(x => x.Id == courseId);
-        if (course == null || course.Groups.Count > 0)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (course != null && course.Groups.Count == 0)
         {
-            return false;
+            _context.Courses.Remove(course);
         }
-        _context.Courses.Remove(course);
         var res = await _context.SaveChangesAsync();
         return res > 0;
     }
 
-    public async Task<Course?> GetCourseAsync(int courseId)
+    public async Task<Course> GetCourseAsync(int id)
     {
-        return await _context.Courses.FirstOrDefaultAsync(x => x.Id == courseId);
+        var course = await _context.Courses.FirstOrDefaultAsync(x => x.Id == id);
+        return course ?? new();
     }
 
     public async Task<(List<Course> Courses, int TotalRecords)> GetCoursesAsync(CourseFilter filter)
@@ -109,29 +109,29 @@ public class CourseRepository(ApplicationDbContext appDbContext) : ICourseReposi
     public async Task<List<Course>> GetStudentsPerCourseAsync()
     {
         return await _context.Courses
-            .Include(c => c.Groups)
-            .ThenInclude(g => g.StudentGroups)
-            .OrderBy(c => c.Id)
+            .Include(x => x.Groups)
+            .ThenInclude(x => x.StudentGroups)
+            .OrderBy(x => x.Id)
             .ToListAsync();
     }
 
     public async Task<Course?> GetMostPopularCourseAsync()
     {
         return await _context.Courses
-            .Include(c => c.Groups)
-            .ThenInclude(g => g.StudentGroups)
-            .OrderByDescending(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
-            .ThenBy(c => c.Title)
+            .Include(x => x.Groups)
+            .ThenInclude(x => x.StudentGroups)
+            .OrderByDescending(x => x.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(x => x.Title)
             .FirstOrDefaultAsync();
     }
 
     public async Task<List<Course>> GetLeastPopularCoursesAsync()
     {
         return await _context.Courses
-            .Include(c => c.Groups)
-            .ThenInclude(g => g.StudentGroups)
-            .OrderBy(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
-            .ThenBy(c => c.Title)
+            .Include(x => x.Groups)
+            .ThenInclude(x => x.StudentGroups)
+            .OrderBy(x => x.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(x => x.Title)
             .Take(3)
             .ToListAsync();
     }
@@ -139,10 +139,10 @@ public class CourseRepository(ApplicationDbContext appDbContext) : ICourseReposi
     public async Task<List<Course>> GetTopThreeCoursesAsync()
     {
         return await _context.Courses
-            .Include(c => c.Groups)
-            .ThenInclude(g => g.StudentGroups)
-            .OrderByDescending(c => c.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
-            .ThenBy(c => c.Title)
+            .Include(x => x.Groups)
+            .ThenInclude(x => x.StudentGroups)
+            .OrderByDescending(x => x.Groups.SelectMany(g => g.StudentGroups).Select(sg => sg.StudentId).Distinct().Count())
+            .ThenBy(x => x.Title)
             .Take(3)
             .ToListAsync();
     }

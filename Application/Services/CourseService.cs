@@ -41,17 +41,17 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
-    public async Task<ApiResponse<bool>> DeleteCourseAsync(int courseId)
+    public async Task<ApiResponse<bool>> DeleteCourseAsync(int id)
     {
-        var res = await repository.DeleteCourseAsync(courseId);
+        var res = await repository.DeleteCourseAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<GetCourseDto>> GetCourseAsync(int courseId)
+    public async Task<ApiResponse<GetCourseDto>> GetCourseAsync(int id)
     {
-        var res = await repository.GetCourseAsync(courseId);
+        var res = await repository.GetCourseAsync(id);
         return res != null
         ? new ApiResponse<GetCourseDto>(HttpStatusCode.OK, "Course with given id.", new GetCourseDto()
         {
@@ -63,7 +63,7 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
         : new ApiResponse<GetCourseDto>(HttpStatusCode.NotFound, "No course with given id.");
     }
 
-    public async Task<PagedResponse<List<GetCourseDto>>> GetAllCoursesAsync(CourseFilter? filter)
+    public async Task<PagedResponse<List<GetCourseDto>>> GetCoursesAsync(CourseFilter? filter)
     {
         filter ??= new CourseFilter();
         filter.Page = Math.Max(1, filter.Page);

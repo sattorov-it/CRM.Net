@@ -55,19 +55,19 @@ public class GroupRepository(ApplicationDbContext appDbContext) : IGroupReposito
     {
         var groups = _context.Groups.AsNoTracking().AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(filter.GroupName))
-        {
-            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
-        }
-
         if (filter.CourseId.HasValue)
         {
-            groups = groups.Where(x => x.CourseId == filter.CourseId.Value);
+            groups = groups.Where(x => x.CourseId == filter.CourseId);
         }
 
         if (filter.MentorId.HasValue)
         {
-            groups = groups.Where(x => x.MentorId == filter.MentorId.Value);
+            groups = groups.Where(x => x.MentorId == filter.MentorId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.GroupName))
+        {
+            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
         }
 
         var totalRecords = await groups.CountAsync();
@@ -90,19 +90,19 @@ public class GroupRepository(ApplicationDbContext appDbContext) : IGroupReposito
     {
         var groups = _context.Groups.AsNoTracking().AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(filter.GroupName))
-        {
-            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
-        }
-
         if (filter.CourseId.HasValue)
         {
-            groups = groups.Where(x => x.CourseId == filter.CourseId.Value);
+            groups = groups.Where(x => x.CourseId == filter.CourseId);
         }
 
         if (filter.MentorId.HasValue)
         {
-            groups = groups.Where(x => x.MentorId == filter.MentorId.Value);
+            groups = groups.Where(x => x.MentorId == filter.MentorId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.GroupName))
+        {
+            groups = groups.Where(x => x.GroupName.ToLower().Contains(filter.GroupName.ToLower()));
         }
 
         return await groups.CountAsync();
@@ -111,15 +111,15 @@ public class GroupRepository(ApplicationDbContext appDbContext) : IGroupReposito
     public async Task<List<Groups>> GetStudentsPerGroupAsync()
     {
         return await _context.Groups
-            .Include(g => g.StudentGroups)
-            .OrderBy(g => g.Id)
+            .Include(x => x.StudentGroups)
+            .OrderBy(x => x.Id)
             .ToListAsync();
     }
 
     public async Task<List<Groups>> GetEmptyGroupsAsync()
     {
         return await _context.Groups
-            .Where(g => !g.StudentGroups.Any())
+            .Where(x => !x.StudentGroups.Any())
             .ToListAsync();
     }
 }

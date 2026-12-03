@@ -30,6 +30,10 @@ public class StatisticsRepository(ApplicationDbContext appDbContext) : IStatisti
 
     public async Task<List<DateOnly>> GetAllStartDatesAsync()
     {
-        return await _context.Groups.Select(g => g.StartDate).Distinct().OrderBy(x => x).ToListAsync();
+        return await _context.Groups
+            .Select(x => x.StartDate)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync();
     }
 }

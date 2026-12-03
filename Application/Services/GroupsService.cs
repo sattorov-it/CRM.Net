@@ -45,17 +45,17 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
     }
 
-    public async Task<ApiResponse<bool>> DeleteGroupAsync(int groupId)
+    public async Task<ApiResponse<bool>> DeleteGroupAsync(int id)
     {
-        var res = await repository.DeleteGroupAsync(groupId);
+        var res = await repository.DeleteGroupAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
     }
 
-    public async Task<ApiResponse<GetGroupDto>> GetGroupAsync(int groupId)
+    public async Task<ApiResponse<GetGroupDto>> GetGroupAsync(int id)
     {
-        var res = await repository.GetGroupAsync(groupId);
+        var res = await repository.GetGroupAsync(id);
         return res != null
         ? new ApiResponse<GetGroupDto>(HttpStatusCode.OK, "Group with given id.", new GetGroupDto()
         {
@@ -69,7 +69,7 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
         : new ApiResponse<GetGroupDto>(HttpStatusCode.NotFound, "No group with given id.");
     }
 
-    public async Task<PagedResponse<List<GetGroupDto>>> GetAllGroupsAsync(GroupFilter? filter)
+    public async Task<PagedResponse<List<GetGroupDto>>> GetGroupsAsync(GroupFilter? filter)
     {
         filter ??= new GroupFilter();
         filter.Page = Math.Max(1, filter.Page);
