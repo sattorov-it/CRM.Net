@@ -1,14 +1,16 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
+namespace WebAPI.Controllers.V1;
 [Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class MentorsController(IMentorService mentorService) : ControllerBase
 {
     private IMentorService service = mentorService;
@@ -25,18 +27,21 @@ public class MentorsController(IMentorService mentorService) : ControllerBase
         return await service.GetMentorAsync(id);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     public async Task<ApiResponse<bool>> AddMentor(CreateMentorDto dto)
     {
         return await service.AddMentorAsync(dto);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPut]
     public async Task<ApiResponse<bool>> UpdateMentor(UpdateMentorDto dto)
     {
         return await service.UpdateMentorAsync(dto);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete]
     public async Task<ApiResponse<bool>> DeleteMentor(int id)
     {

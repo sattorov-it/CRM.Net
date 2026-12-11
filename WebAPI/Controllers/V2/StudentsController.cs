@@ -1,14 +1,16 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
+namespace WebAPI.Controllers.V2;
 [Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class StudentsController(IStudentService studentService) : ControllerBase
 {
     private IStudentService service = studentService;
@@ -25,18 +27,21 @@ public class StudentsController(IStudentService studentService) : ControllerBase
         return await service.GetStudentAsync(id);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     public async Task<ApiResponse<bool>> AddStudent(CreateStudentDto dto)
     {
         return await service.AddStudentAsync(dto);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPut]
     public async Task<ApiResponse<bool>> UpdateStudent(UpdateStudentDto dto)
     {
         return await service.UpdateStudentAsync(dto);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete]
     public async Task<ApiResponse<bool>> DeleteStudent(int id)
     {

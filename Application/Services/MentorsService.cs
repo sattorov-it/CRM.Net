@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class MentorService(IMentorRepository mentorRepository) : IMentorService
+public class MentorService(IMentorRepository mentorRepository, IMemoryCache memoryCache) : IMentorService
 {
     private IMentorRepository repository = mentorRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddMentorAsync(CreateMentorDto dto)
     {
@@ -38,6 +40,7 @@ public class MentorService(IMentorRepository mentorRepository) : IMentorService
             Specialization = dto.Specialization
         };
         var res = await repository.UpdateMentorAsync(mentor);
+        cache.Remove($"mentor:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
@@ -46,6 +49,7 @@ public class MentorService(IMentorRepository mentorRepository) : IMentorService
     public async Task<ApiResponse<bool>> DeleteMentorAsync(int id)
     {
         var res = await repository.DeleteMentorAsync(id);
+        cache.Remove($"mentor:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
@@ -53,17 +57,32 @@ public class MentorService(IMentorRepository mentorRepository) : IMentorService
 
     public async Task<ApiResponse<GetMentorDto>> GetMentorAsync(int id)
     {
-        var res = await repository.GetMentorAsync(id);
-        return res != null
-        ? new ApiResponse<GetMentorDto>(HttpStatusCode.OK, "Mentor with given id.", new GetMentorDto()
+        var key = $"mentor:{id}";
+
+        if (!cache.TryGetValue(key, out GetMentorDto? dto))
         {
-            Id = res.Id,
-            FullName = res.FullName,
-            Email = res.Email,
-            Phone = res.Phone,
-            Specialization = res.Specialization
-        })
-        : new ApiResponse<GetMentorDto>(HttpStatusCode.NotFound, "No mentor with given id.");
+            var res = await repository.GetMentorAsync(id);
+            if (res == null)
+                return new ApiResponse<GetMentorDto>(HttpStatusCode.NotFound, "No mentor with given id.");
+
+            dto = new GetMentorDto()
+            {
+                Id = res.Id,
+                FullName = res.FullName,
+                Email = res.Email,
+                Phone = res.Phone,
+                Specialization = res.Specialization
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetMentorDto>(HttpStatusCode.OK, "Mentor with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetMentorDto>>> GetMentorsAsync(MentorFilter? filter)

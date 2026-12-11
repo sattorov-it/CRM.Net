@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class CourseService(ICourseRepository courseRepository) : ICourseService
+public class CourseService(ICourseRepository courseRepository, IMemoryCache memoryCache) : ICourseService
 {
     private ICourseRepository repository = courseRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddCourseAsync(CreateCourseDto dto)
     {
@@ -36,6 +38,7 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
             DurationWeeks = dto.DurationWeeks
         };
         var res = await repository.UpdateCourseAsync(course);
+        cache.Remove($"course:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
@@ -44,6 +47,7 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
     public async Task<ApiResponse<bool>> DeleteCourseAsync(int id)
     {
         var res = await repository.DeleteCourseAsync(id);
+        cache.Remove($"course:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
@@ -51,16 +55,31 @@ public class CourseService(ICourseRepository courseRepository) : ICourseService
 
     public async Task<ApiResponse<GetCourseDto>> GetCourseAsync(int id)
     {
-        var res = await repository.GetCourseAsync(id);
-        return res != null
-        ? new ApiResponse<GetCourseDto>(HttpStatusCode.OK, "Course with given id.", new GetCourseDto()
+        var key = $"course:{id}";
+
+        if (!cache.TryGetValue(key, out GetCourseDto? dto))
         {
-            Id = res.Id,
-            Title = res.Title,
-            Description = res.Description,
-            DurationWeeks = res.DurationWeeks
-        })
-        : new ApiResponse<GetCourseDto>(HttpStatusCode.NotFound, "No course with given id.");
+            var res = await repository.GetCourseAsync(id);
+            if (res == null)
+                return new ApiResponse<GetCourseDto>(HttpStatusCode.NotFound, "No course with given id.");
+
+            dto = new GetCourseDto()
+            {
+                Id = res.Id,
+                Title = res.Title,
+                Description = res.Description,
+                DurationWeeks = res.DurationWeeks
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetCourseDto>(HttpStatusCode.OK, "Course with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetCourseDto>>> GetCoursesAsync(CourseFilter? filter)

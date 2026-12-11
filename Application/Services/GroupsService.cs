@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class GroupService(IGroupRepository groupRepository) : IGroupService
+public class GroupService(IGroupRepository groupRepository, IMemoryCache memoryCache) : IGroupService
 {
     private IGroupRepository repository = groupRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddGroupAsync(CreateGroupDto dto)
     {
@@ -40,6 +42,7 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
             EndDate = dto.EndDate
         };
         var res = await repository.UpdateGroupAsync(group);
+        cache.Remove($"group:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
@@ -48,6 +51,7 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
     public async Task<ApiResponse<bool>> DeleteGroupAsync(int id)
     {
         var res = await repository.DeleteGroupAsync(id);
+        cache.Remove($"group:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
@@ -55,18 +59,33 @@ public class GroupService(IGroupRepository groupRepository) : IGroupService
 
     public async Task<ApiResponse<GetGroupDto>> GetGroupAsync(int id)
     {
-        var res = await repository.GetGroupAsync(id);
-        return res != null
-        ? new ApiResponse<GetGroupDto>(HttpStatusCode.OK, "Group with given id.", new GetGroupDto()
+        var key = $"group:{id}";
+
+        if (!cache.TryGetValue(key, out GetGroupDto? dto))
         {
-            Id = res.Id,
-            GroupName = res.GroupName,
-            CourseId = res.CourseId,
-            MentorId = res.MentorId,
-            StartDate = res.StartDate,
-            EndDate = res.EndDate
-        })
-        : new ApiResponse<GetGroupDto>(HttpStatusCode.NotFound, "No group with given id.");
+            var res = await repository.GetGroupAsync(id);
+            if (res == null)
+                return new ApiResponse<GetGroupDto>(HttpStatusCode.NotFound, "No group with given id.");
+
+            dto = new GetGroupDto()
+            {
+                Id = res.Id,
+                GroupName = res.GroupName,
+                CourseId = res.CourseId,
+                MentorId = res.MentorId,
+                StartDate = res.StartDate,
+                EndDate = res.EndDate
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetGroupDto>(HttpStatusCode.OK, "Group with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetGroupDto>>> GetGroupsAsync(GroupFilter? filter)

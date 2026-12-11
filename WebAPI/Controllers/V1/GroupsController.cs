@@ -1,15 +1,16 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
-
+namespace WebAPI.Controllers.V1;
 [Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class GroupsController(IGroupService groupService) : ControllerBase
 {
     private IGroupService service = groupService;
@@ -26,18 +27,21 @@ public class GroupsController(IGroupService groupService) : ControllerBase
         return await service.GetGroupAsync(id);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     public async Task<ApiResponse<bool>> AddGroup(CreateGroupDto dto)
     {
         return await service.AddGroupAsync(dto);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPut]
     public async Task<ApiResponse<bool>> UpdateGroup(UpdateGroupDto dto)
     {
         return await service.UpdateGroupAsync(dto);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete]
     public async Task<ApiResponse<bool>> DeleteGroup(int id)
     {

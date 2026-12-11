@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class StudentService(IStudentRepository studentRepository) : IStudentService
+public class StudentService(IStudentRepository studentRepository, IMemoryCache memoryCache) : IStudentService
 {
     private IStudentRepository repository = studentRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddStudentAsync(CreateStudentDto dto)
     {
@@ -38,6 +40,7 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
             EnrollmentDate = dto.EnrollmentDate
         };
         var res = await repository.UpdateStudentAsync(student);
+        cache.Remove($"student:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not updated.", res);
@@ -46,6 +49,7 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
     public async Task<ApiResponse<bool>> DeleteStudentAsync(int id)
     {
         var res = await repository.DeleteStudentAsync(id);
+        cache.Remove($"student:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Not deleted.", res);
@@ -53,17 +57,32 @@ public class StudentService(IStudentRepository studentRepository) : IStudentServ
 
     public async Task<ApiResponse<GetStudentDto>> GetStudentAsync(int id)
     {
-        var res = await repository.GetStudentAsync(id);
-        return res != null
-        ? new ApiResponse<GetStudentDto>(HttpStatusCode.OK, "Student with given id.", new GetStudentDto()
+        var key = $"student:{id}";
+
+        if (!cache.TryGetValue(key, out GetStudentDto? dto))
         {
-            Id = res.Id,
-            FullName = res.FullName,
-            Email = res.Email,
-            Phone = res.Phone,
-            EnrollmentDate = res.EnrollmentDate
-        })
-        : new ApiResponse<GetStudentDto>(HttpStatusCode.NotFound, "No student with given id.");
+            var res = await repository.GetStudentAsync(id);
+            if (res == null)
+                return new ApiResponse<GetStudentDto>(HttpStatusCode.NotFound, "No student with given id.");
+
+            dto = new GetStudentDto()
+            {
+                Id = res.Id,
+                FullName = res.FullName,
+                Email = res.Email,
+                Phone = res.Phone,
+                EnrollmentDate = res.EnrollmentDate
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetStudentDto>(HttpStatusCode.OK, "Student with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetStudentDto>>> GetStudentsAsync(StudentFilter? filter)
